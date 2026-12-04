@@ -1,6 +1,7 @@
 
 
 
+import numpy as np
 import pandas as pd
 
 
@@ -79,3 +80,26 @@ def calculate_customer_profiles(df):
     ).fillna(0)
 
     return df
+
+
+# ---- Step 3: personal baseline for the simulated UPI data ----
+
+def add_personal_features(df):
+    """Compare each payment with the sender's EARLIER payments only."""
+    df = df.sort_values("timestamp", kind="stable").reset_index(drop=True)
+    log_amt = np.log(df["amount"])
+    g = log_amt.groupby(df["sender_id"])
+
+    df["history_count"] = g.cumcount()
+    df["personal_mean"] = g.transform(lambda x: x.shift(1).expanding().mean())
+    df["personal_std"] = g.transform(lambda x: x.shift(1).expanding().std())
+
+    # With little or no history, lean on what everyone did BEFORE this payment
+    past_mean = log_amt.shift(1).expanding().mean().fillna(log_amt.iloc[0])
+    past_std = log_amt.shift(1).expanding().std().fillna(1.0)
+    weight = (df["history_count"] / 10).clip(upper=1)
+    mean = weight * df["personal_mean"].fillna(past_mean) + (1 - weight) * past_mean
+    std = weight * df["personal_std"].fillna(past_std) + (1 - weight) * past_std
+
+    df["personal_zscore"] = (log_amt - mean) / std.clip(lower=0.3)
+    return df.drop(columns=["personal_mean", "personal_std"])

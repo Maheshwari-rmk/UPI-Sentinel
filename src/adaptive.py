@@ -34,3 +34,14 @@ def calculate_adaptive_risk(df):
     ).fillna(0)
 
     return df
+
+
+# ---- Step 4: adaptive threshold for the simulated UPI data ----
+
+def add_adaptive_threshold(df):
+    """Less history means we demand a more extreme amount before calling it unusual."""
+    df = df.copy()
+    confidence = (df["history_count"] / 10).clip(upper=1)
+    df["adaptive_threshold"] = 3.0 - 1.0 * confidence
+    df["excess_over_threshold"] = df["personal_zscore"] - df["adaptive_threshold"]
+    return df
