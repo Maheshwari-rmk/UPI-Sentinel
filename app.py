@@ -1,5 +1,3 @@
-
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -559,7 +557,6 @@ elif page == "Network Intelligence":
         fig.update_layout(title="Money forwarding behaviour")
         st.plotly_chart(fig, use_container_width=True)
 
-
 # --------------------------------------------------
 # INVESTIGATION CENTRE
 # --------------------------------------------------
@@ -568,7 +565,7 @@ elif page == "Investigation Centre":
 
     page_header(
         "Investigation Centre",
-        "Inspect individual transactions, risk scores and model explanations"
+        "Inspect individual transactions, behavioural risk indicators and model explanations"
     )
 
     st.markdown("### Search transactions")
@@ -644,8 +641,7 @@ elif page == "Investigation Centre":
         "receiver_id",
         "amount",
         "risk_score",
-        "flagged",
-        "is_fraud"
+        "flagged"
     ]
 
     st.dataframe(
@@ -691,22 +687,38 @@ elif page == "Investigation Centre":
             "Sender": selected["sender_id"],
             "Receiver": selected["receiver_id"],
             "Scenario": selected["scenario"],
-            "Fraud label": selected["is_fraud"],
-            "Historical transactions": selected["history_count"],
-            "Personal z-score": selected["personal_zscore"],
-            "Adaptive threshold": selected["adaptive_threshold"],
-            "Receiver unique senders": selected["receiver_unique_senders"],
-            "Pass-through ratio": selected["pass_through_ratio"]
+            "Historical transactions": int(selected["history_count"]),
+            "Personal z-score": round(float(selected["personal_zscore"]), 2),
+            "Adaptive threshold": round(float(selected["adaptive_threshold"]), 2),
+            "Receiver unique senders": int(selected["receiver_unique_senders"]),
+            "Pass-through ratio": round(float(selected["pass_through_ratio"]), 2)
         }
 
         st.json(details)
 
+        st.markdown("#### Behavioural risk indicators")
+
+        x, y, z = st.columns(3)
+
+        x.metric(
+            "Personal amount deviation",
+            f"{selected['personal_zscore']:.2f}σ"
+        )
+
+        y.metric(
+            "Receiver forward ratio",
+            f"{selected['receiver_forward_ratio']:.2f}"
+        )
+
+        z.metric(
+            "Pass-through ratio",
+            f"{selected['pass_through_ratio']:.2f}"
+        )
+
         st.markdown("#### Model explanation")
 
         if selected["flagged"]:
-            st.error(
-                str(selected["reason"])
-            )
+            st.error(str(selected["reason"]))
         else:
             st.success(
                 "This transaction was not flagged by the detection system."
@@ -715,14 +727,3 @@ elif page == "Investigation Centre":
     else:
         st.warning("No transactions match your filters.")
 
-
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.divider()
-
-st.caption(
-    "UPI Sentinel | Experimental hackathon prototype | "
-    "All displayed transaction data is simulated."
-)
